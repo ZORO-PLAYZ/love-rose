@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#05010a" />
+<title>The Multilingual Love Rose</title>
+<style>
+  :root{
+    --pink:#ff5f96;
+    --pink-soft:#ffb3d1;
+    --glass:rgba(30,10,45,.55);
+    --stroke:rgba(255,150,200,.28);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{
+    width:100%;height:100%;overflow:hidden;
+    background:#05010a;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:#fff;
+    overscroll-behavior:none;
+    touch-action:none;
+  }
+  #nebula{
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 42%, #2a0b40 0%, #170627 32%, #08020e 68%, #000 100%),
+      radial-gradient(circle at 18% 22%, rgba(150,50,220,.22), transparent 42%),
+      radial-gradient(circle at 82% 74%, rgba(230,40,140,.16), transparent 42%),
+      radial-gradient(circle at 55% 105%, rgba(70,20,140,.30), transparent 55%);
+  }
+  #vignette{
+    position:fixed;inset:0;pointer-events:none;z-index:3;
+    background:radial-gradient(ellipse 78% 78% at 50% 50%, transparent 42%, rgba(0,0,0,.55) 88%, rgba(0,0,0,.88) 100%);
+  }
+  canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1;}
+
+  #hud{
+    position:fixed;top:0;left:0;right:0;z-index:4;
+    padding:calc(env(safe-area-inset-top,0px) + 18px) 20px 0 20px;
+    pointer-events:none;text-align:center;
+    transition:opacity .9s ease;
+  }
+  #hud h1{
+    font-size:clamp(11px,2.6vw,15px);
+    letter-spacing:.44em;
+    font-weight:600;
+    text-transform:uppercase;
+    color:#ffd7e8;
+    text-shadow:0 0 22px rgba(255,90,150,.75), 0 0 60px rgba(255,60,130,.45);
+    margin-bottom:8px;
+  }
+  #hud p{
+    font-size:clamp(9px,2.1vw,11px);
+    letter-spacing:.22em;
+    color:rgba(255,190,220,.55);
+    text-transform:uppercase;
+  }
+
+  #finale{
+    position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);
+    z-index:4;pointer-events:none;text-align:center;
+    padding:0 24px;opacity:0;transition:opacity 1.4s ease;
+  }
+  #finale .fname{
+    font-family:Georgia,"Times New Roman",serif;
+    font-style:italic;
+    font-size:clamp(26px,7.5vw,58px);
+    line-height:1.1;
+    color:#fff;
+    text-shadow:0 0 30px rgba(255,90,150,.9),0 0 80px rgba(255,60,130,.55);
+    margin-bottom:.35em;
+  }
+  #finale .fmsg{
+    font-size:clamp(12px,3.2vw,20px);
+    letter-spacing:.06em;
+    color:rgba(255,205,228,.9);
+    text-shadow:0 0 24px rgba(255,90,150,.7);
+    max-width:640px;margin:0 auto;line-height:1.55;
+  }
+
+  #panel{
+    position:fixed;z-index:6;
+    left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+    transform:translateX(-50%);
+    width:min(520px,calc(100vw - 24px));
+    background:var(--glass);
+    border:1px solid var(--stroke);
+    border-radius:18px;
+    backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+    box-shadow:0 12px 44px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.07);
+    transition:transform .45s cubic-bezier(.22,1,.36,1), opacity .35s ease;
+    overflow:hidden;
+  }
+  #panel.collapsed{transform:translateX(-50%) translateY(calc(100% + 26px));opacity:0;pointer-events:none;}
+  #panel .inner{padding:16px 18px 18px 18px;}
+
+  .field{display:block;margin-bottom:11px;}
+  .field span{
+    display:block;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;
+    color:rgba(255,180,215,.7);margin-bottom:5px;
+  }
+  .field input{
+    width:100%;padding:10px 13px;border-radius:11px;
+    background:rgba(255,255,255,.055);
+    border:1px solid rgba(255,150,200,.2);
+    color:#fff;font-size:14px;font-family:inherit;
+    outline:none;transition:border-color .2s, background .2s;
+  }
+  .field input:focus{border-color:rgba(255,120,180,.7);background:rgba(255,255,255,.09);}
+  .field input::placeholder{color:rgba(255,180,215,.35);}
+
+  .row{display:flex;gap:9px;margin-top:4px;}
+  button{
+    flex:1;padding:11px 8px;border-radius:11px;border:1px solid rgba(255,150,200,.28);
+    background:linear-gradient(180deg,rgba(255,110,170,.22),rgba(255,60,130,.12));
+    color:#ffe3f0;font-size:12px;letter-spacing:.13em;text-transform:uppercase;
+    font-family:inherit;font-weight:600;cursor:pointer;
+    transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    user-select:none;
+  }
+  button:hover{background:linear-gradient(180deg,rgba(255,130,185,.34),rgba(255,70,145,.2));}
+  button:active{transform:scale(.96);}
+  button.primary{
+    background:linear-gradient(180deg,rgba(255,90,160,.55),rgba(220,30,110,.4));
+    box-shadow:0 0 26px rgba(255,70,140,.4);
+    color:#fff;
+  }
+
+  #scrubWrap{margin-top:14px;display:flex;align-items:center;gap:11px;}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:4px;
+    background:linear-gradient(90deg,var(--pink),rgba(255,150,200,.18));
+    outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+    background:#fff;box-shadow:0 0 12px rgba(255,90,150,.95);cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:15px;height:15px;border:none;border-radius:50%;
+    background:#fff;box-shadow:0 0 12px rgba(255,90,150,.95);cursor:pointer;
+  }
+  #timeLabel{
+    font-size:10px;letter-spacing:.1em;color:rgba(255,190,220,.6);
+    min-width:44px;text-align:right;font-variant-numeric:tabular-nums;
+  }
+
+  #toggle{
+    position:fixed;z-index:7;
+    right:calc(env(safe-area-inset-right,0px) + 16px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+    width:50px;height:50px;flex:none;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:19px;padding:0;
+    background:rgba(30,10,45,.7);
+    border:1px solid var(--stroke);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 6px 26px rgba(0,0,0,.55);
+    opacity:0;pointer-events:none;transition:opacity .35s ease, transform .12s ease;
+  }
+  #toggle.show{opacity:1;pointer-events:auto;}
+
+  #loader{
+    position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+    background:#05010a;color:#ffb3d1;font-size:11px;letter-spacing:.4em;text-transform:uppercase;
+    transition:opacity .8s ease;
+  }
+  #loader.hide{opacity:0;pointer-events:none;}
+
+  @media (max-width:520px){
+    #panel{border-radius:16px;}
+    #panel .inner{padding:14px 14px 16px 14px;}
+    button{padding:12px 6px;font-size:11px;}
+  }
+</style>
+</head>
+<body>
+
+<div id="nebula"></div>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+
+<div id="hud">
+  <h1>The Multilingual Love Rose</h1>
+  <p>Thousands of “I love you” — in every language</p>
+</div>
+
+<div id="finale">
+  <div class="fname"></div>
+  <div class="fmsg"></div>
+</div>
+
+<button id="toggle" aria-label="Show controls">⚙</button>
+
+<div id="panel" class="collapsed">
+  <div class="inner">
+    <label class="field">
+      <span>Recipient</span>
+      <input id="nameInput" type="text" maxlength="22" placeholder="Her name…" value="My Love" />
+    </label>
+    <label class="field">
+      <span>Personal message</span>
+      <input id="msgInput" type="text" maxlength="110" placeholder="A few words from your heart…" value="You are my forever, in every language" />
+    </label>
+    <div class="row">
+      <button id="applyBtn" class="primary">Apply</button>
+      <button id="replayBtn">Replay</button>
+      <button id="pauseBtn">Pause</button>
+    </div>
+    <div id="scrubWrap">
+      <input id="scrub" type="range" min="0" max="1000" value="0" step="1" />
+      <div id="timeLabel">0.0s</div>
+    </div>
+  </div>
+</div>
+
+<div id="loader">Growing the rose…</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================================
+     1. CONFIGURATION
+     ========================================================================= */
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent);
+  const DPR = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+  const QUALITY = isMobile ? 0.72 : 1.0;
+
+  const TIMELINE = {
+    fadeIn:        1.8,
+    bloomStart:    1.2,
+    bloomEnd:     11.5,
+    explodeStart: 15.0,
+    explodeEnd:   21.0,
+    total:        30.0
+  };
+
+  /* =========================================================================
+     2. LANGUAGES — "I love you" in 71 languages
+     ========================================================================= */
+  const LANGUAGES = [
+    'I love you', 'Te quiero', "Je t'aime", 'Ich liebe dich', 'Ti amo', 'Eu te amo',
+    'Я тебя люблю', '愛してる', '我爱你', '사랑해', 'أحبك', 'मैं तुमसे प्यार करता हूँ',
+    'আমি তোমাকে ভালোবাসি', 'ਮੈਂ ਤੁਹਾਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ', 'நான் உன்னை காதலிக்கிறேன்',
+    'నేను నిన్ను ప్రేమిస్తున్నాను', 'मी तुझ्यावर प्रेम करतो', 'હું તને પ્રેમ કરું છું',
+    'میں تم سے پیار کرتا ہوں', 'Seni seviyorum', "Σ'αγαπώ", 'אני אוהב אותך', 'ฉันรักเธอ',
+    'Anh yêu em', 'Aku cinta kamu', 'Saya cintakan awak', 'Ik hou van je', 'Jag älskar dig',
+    'Jeg elsker deg', 'Jeg elsker dig', 'Rakastan sinua', 'Kocham cię', 'Miluji tě',
+    'Szeretlek', 'Te iubesc', 'Я тебе кохаю', 'Обичам те', 'Volim te', 'Волим те',
+    'Ľúbim ťa', 'Aš tave myliu', 'Es tevi mīlu', 'Ma armastan sind', 'دوستت دارم',
+    'Nakupenda', 'Mahal kita', "T'estimo", 'Ég elska þig', 'Is breá liom tú',
+    "Rwy'n dy garu di", 'Të dua', 'Ես քեզ սիրում եմ', 'მე შენ მიყვარხარ', 'Mən səni sevirəm',
+    'Мен сені сүйемін', 'म तिमीलाई माया गर्छु', 'මම ඔයාට ආදරෙයි', 'ខ្ញុំស្រលាញ់អ្នក',
+    'ငါ နင့်ကို ချစ်တယ်', 'እኔ እወድሃለሁ', 'Mo nifẹ rẹ', 'Ngiyakuthanda', 'Ek is lief vir jou',
+    'Inħobbok', 'Maite zaitut', 'Quérote', 'Volim te', 'Ljubim te', 'Kuv hlub koj',
+    'Aroha ana ahau ki a koe', 'Ina son ka'
+  ];
+
+  const GRID_COLS = 8;
+  const GRID_ROWS = 10;
+  const CELL_PX   = 128;
+  const NAME_CELL = 71;
+  const MSG_START = 72;
+  const MSG_CELLS = 8;
+
+  const FONT_STACK =
+    'system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans CJK JP",' +
+    '"Noto Sans Arabic","Noto Sans Devanagari",Arial,sans-serif';
+
+  /* =========================================================================
+     3. TEXT ATLAS
+     ========================================================================= */
+  const atlasCanvas = document.createElement('canvas');
+  atlasCanvas.width  = GRID_COLS * CELL_PX;
+  atlasCanvas.height = GRID_ROWS * CELL_PX;
+  const atlasCtx = atlasCanvas.getContext('2d');
+
+  const atlasTexture = new THREE.CanvasTexture(atlasCanvas);
+  atlasTexture.minFilter = THREE.LinearFilter;
+  atlasTexture.magFilter = THREE.LinearFilter;
+  atlasTexture.generateMipmaps = false;
+  atlasTexture.wrapS = THREE.ClampToEdgeWrapping;
+  atlasTexture.wrapT = THREE.ClampToEdgeWrapping;
+
+  function chunkText(text, maxLen) {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    const chunks = [];
+    let cur = '';
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i];
+      const next = cur ? cur + ' ' + w : w;
+      if (next.length <= maxLen) {
+        cur = next;
+      } else {
+        if (cur) chunks.push(cur);
+        cur = w;
+      }
+    }
+    if (cur) chunks.push(cur);
+    return chunks;
+  }
+
+  function drawCell(text, index) {
+    const col = index % GRID_COLS;
+    const row = Math.floor(index / GRID_COLS);
+    const cx = col * CELL_PX + CELL_PX * 0.5;
+    const cy = row * CELL_PX + CELL_PX * 0.5;
+    const maxW = CELL_PX * 0.86;
+
+    if (!text) return;
+
+    let fs = 46;
+    atlasCtx.font = '600 ' + fs + 'px ' + FONT_STACK;
+    let w = atlasCtx.measureText(text).width;
+    if (w > maxW) fs = fs * (maxW / w);
+    atlasCtx.font = '600 ' + fs + 'px ' + FONT_STACK;
+    w = atlasCtx.measureText(text).width;
+    if (w > maxW) { fs = fs * (maxW / w); atlasCtx.font = '600 ' + fs + 'px ' + FONT_STACK; }
+    fs = Math.max(fs, 8);
+
+    atlasCtx.save();
+    atlasCtx.textAlign = 'center';
+    atlasCtx.textBaseline = 'middle';
+    atlasCtx.shadowColor = 'rgba(255,110,175,0.95)';
+    atlasCtx.shadowBlur = 10;
+    atlasCtx.fillStyle = '#ffffff';
+    atlasCtx.fillText(text, cx, cy);
+    atlasCtx.shadowBlur = 0;
+    atlasCtx.fillText(text, cx, cy);
+    atlasCtx.restore();
+  }
+
+  function rebuildAtlas(name, message) {
+    atlasCtx.clearRect(0, 0, atlasCanvas.width, atlasCanvas.height);
+
+    const cells = new Array(GRID_COLS * GRID_ROWS).fill('');
+    for (let i = 0; i < LANGUAGES.length && i < NAME_CELL; i++) cells[i] = LANGUAGES[i];
+
+    cells[NAME_CELL] = (name || '').trim() || 'My Love';
+
+    const chunks = chunkText(message, 13);
+    for (let i = 0; i < MSG_CELLS; i++) {
+      cells[MSG_START + i] = chunks[i] || '';
+    }
+
+    for (let i = 0; i < cells.length; i++) {
+      if (cells[i]) drawCell(cells[i], i);
+    }
+    atlasTexture.needsUpdate = true;
+  }
+
+  /* =========================================================================
+     4. THREE.JS SETUP
+     ========================================================================= */
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({
+    canvas: canvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'high-performance'
+  });
+  renderer.setPixelRatio(DPR);
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.setClearColor(0x000000, 0);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 600);
+  camera.position.set(0, 1.05, 13.5);
+  camera.lookAt(0, 1.45, 0);
+
+  const U_SCALE = { value: 1000 };
+  function recomputeScale() {
+    const h = renderer.domElement.height;
+    U_SCALE.value = h / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  }
+  recomputeScale();
+
+  /* =========================================================================
+     5. STARFIELD
+     ========================================================================= */
+  const STAR_COUNT = isMobile ? 900 : 1600;
+
+  (function buildStars() {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(STAR_COUNT * 3);
+    const size = new Float32Array(STAR_COUNT);
+    const phase = new Float32Array(STAR_COUNT);
+    const color = new Float32Array(STAR_COUNT * 3);
+
+    const palette = [
+      [0.85, 0.80, 1.00],
+      [1.00, 0.75, 0.90],
+      [0.70, 0.85, 1.00],
+      [1.00, 0.95, 0.85],
+      [0.95, 0.60, 0.85]
+    ];
+
+    for (let i = 0; i < STAR_COUNT; i++) {
+      const u = Math.random() * 2 - 1;
+      const th = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.max(0, 1 - u * u));
+      const rad = 34 + Math.random() * 78;
+
+      pos[i * 3 + 0] = r * Math.cos(th) * rad;
+      pos[i * 3 + 1] = u * rad * 0.85 + 6;
+      pos[i * 3 + 2] = r * Math.sin(th) * rad;
+
+      size[i] = 0.35 + Math.random() * 1.35;
+      phase[i] = Math.random() * Math.PI * 2;
+      const c = palette[(Math.random() * palette.length) | 0];
+      color[i * 3 + 0] = c[0];
+      color[i * 3 + 1] = c[1];
+      color[i * 3 + 2] = c[2];
+    }
+
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(color, 3));
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uScale: U_SCALE,
+        uOpacity: { value: 1 }
+      },
+      vertexShader: [
+        'attribute float aSize;',
+        'attribute float aPhase;',
+        'attribute vec3  aColor;',
+        'uniform float uTime;',
+        'uniform float uScale;',
+        'uniform float uOpacity;',
+        'varying float vTw;',
+        'varying vec3  vC;',
+        'void main(){',
+        '  vec4 mv = modelViewMatrix * vec4(position,1.0);',
+        '  gl_Position = projectionMatrix * mv;',
+        '  float d = max(0.1, -mv.z);',
+        '  gl_PointSize = clamp(aSize * uScale / d, 1.0, 26.0);',
+        '  vTw = (0.30 + 0.70 * (0.5 + 0.5 * sin(uTime * 1.6 + aPhase))) * uOpacity;',
+        '  vC  = aColor;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'varying float vTw;',
+        'varying vec3  vC;',
+        'void main(){',
+        '  vec2 p = gl_PointCoord - 0.5;',
+        '  float d = length(p);',
+        '  float a = smoothstep(0.5, 0.0, d);',
+        '  a = pow(a, 2.2);',
+        '  if (a * vTw < 0.004) discard;',
+        '  gl_FragColor = vec4(vC, a * vTw);',
+        '}'
+      ].join('\n'),
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending: THREE.AdditiveBlending
+    });
+
+    const stars = new THREE.Points(geo, mat);
+    stars.frustumCulled = false;
+    stars.renderOrder = -10;
+    scene.add(stars);
+    window.__stars = mat;
+  })();
+
+  /* =========================================================================
+     6. ROSE PETAL GEOMETRY
+     ========================================================================= */
+  const PETAL_LAYERS = [
+    // count, Rbase, L, th0, th1, width, cup, baseY
+    { count:  5, Rbase: 0.018, L: 0.30, th0: 0.020, th1: 0.180, width: 0.14, cup: 0.22, baseY:  0.06 },
+    { count:  6, Rbase: 0.035, L: 0.42, th0: 0.030, th1: 0.350, width: 0.20, cup: 0.26, baseY:  0.04 },
+    { count:  7, Rbase: 0.052, L: 0.55, th0: 0.050, th1: 0.550, width: 0.26, cup: 0.30, baseY:  0.02 },
+    { count:  8, Rbase: 0.070, L: 0.67, th0: 0.070, th1: 0.780, width: 0.32, cup: 0.34, baseY:  0.00 },
+    { count: 10, Rbase: 0.088, L: 0.78, th0: 0.090, th1: 1.020, width: 0.38, cup: 0.38, baseY: -0.02 },
+    { count: 12, Rbase: 0.105, L: 0.88, th0: 0.110, th1: 1.280, width: 0.44, cup: 0.42, baseY: -0.04 }
+  ];
+
+  const PETAL_PARTICLES = Math.round(110 * QUALITY);
+  const CORE_PARTICLES  = Math.round(220 * QUALITY);
+  const GOLDEN = 2.39996323;
+
+  /**
+   * Evaluate a point on a cupped rose petal.
+   * u ∈ [0,1] base -> tip, v ∈ [-1,1] across petal width.
+   * Returns local [X radial, Y vertical, Z tangential].
+   */
+  function petalPoint(u, v, P, out) {
+    const th0 = P.th0, th1 = P.th1;
+    const dth = Math.max(1e-4, th1 - th0);
+    const theta = th0 + dth * u;
+
+    // centre line: starts at radius Rbase, curves upward then outward
+    const Xc = P.Rbase + P.L * (Math.cos(th0) - Math.cos(theta)) / dth;
+    const Yc = P.baseY + P.L * (Math.sin(theta) - Math.sin(th0)) / dth;
+
+    // rounded petal width profile (rounded tip, narrow base)
+    const k = 2 * u - 1;
+    const shape = Math.sqrt(Math.max(0, 1 - k * k * k * k)) * (0.35 + 0.65 * u);
+    const hw = P.width * shape;
+
+    // transverse cupping: edges move inward (radial) and upward
+    const a = v * hw;
+    const Rc = P.cup;
+    const psi = a / Rc;
+    const sinP = Math.sin(psi);
+    const oneMinusCos = 1 - Math.cos(psi);
+
+    const X = Xc - Rc * oneMinusCos * 0.75;
+    const Y = Yc + Rc * oneMinusCos * 0.45;
+    const Z = Rc * sinP;
+
+    // subtle reflex at the tip of outer petals
+    const reflex = (P.th1 > 0.7) ? Math.pow(u, 7) * 0.06 * (P.th1 - 0.7) : 0;
+
+    out[0] = X + reflex * 0.6;
+    out[1] = Y - reflex;
+    out[2] = Z;
+  }
+
+  function buildRoseData() {
+    const petals = [];
+
+    for (let li = 0; li < PETAL_LAYERS.length; li++) {
+      const L = PETAL_LAYERS[li];
+      const layerNorm = li / (PETAL_LAYERS.length - 1);
+      const baseAngle = li * GOLDEN * 0.7;
+
+      for (let p = 0; p < L.count; p++) {
+        const ang = baseAngle + (p / L.count) * Math.PI * 2 + (Math.random() - 0.5) * 0.22;
+
+        const open = {
+          Rbase: L.Rbase * (1 + (Math.random() - 0.5) * 0.10),
+          L:     L.L     * (1 + (Math.random() - 0.5) * 0.12),
+          th0:   L.th0   * (1 + (Math.random() - 0.5) * 0.15),
+          th1:   L.th1   * (1 + (Math.random() - 0.5) * 0.14),
+          width: L.width * (1 + (Math.random() - 0.5) * 0.12),
